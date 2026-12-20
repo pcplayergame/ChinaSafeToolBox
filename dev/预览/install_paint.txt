@@ -1,0 +1,181 @@
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            DrawBackdrop(g);
+            DrawTopBar(g, "华夏铁卫");
+
+            int cx = Width / 2;
+
+            if (stage == Stage.Welcome)
+            {
+                using (var f = new Font("微软雅黑", 20f, FontStyle.Bold))
+                using (var b = new SolidBrush(Color.FromArgb(242, 246, 246)))
+                {
+                    var fmt = new StringFormat();
+                    fmt.Alignment = StringAlignment.Center;
+                    g.DrawString(Info.Product, f, b, new RectangleF(0, 140, Width, 40), fmt);
+                }
+                using (var f = new Font("微软雅黑", 11.5f))
+                using (var b = new SolidBrush(Color.FromArgb(200, 210, 210)))
+                {
+                    var fmt = new StringFormat();
+                    fmt.Alignment = StringAlignment.Center;
+                    g.DrawString(Info.Slogan, f, b, new RectangleF(0, 194, Width, 26), fmt);
+                }
+
+                rInstall = new Rectangle(cx - 60, 240, 120, 32);
+                DrawAccentButton(g, rInstall, busy ? "安装中…" : "极速安装", hoverInstall, agree && !busy, 9.5f);
+
+                if (!agree)
+                {
+                    using (var f = new Font("微软雅黑", 7.5f))
+                    using (var b = new SolidBrush(Color.FromArgb(110, 158, 166, 166)))
+                    {
+                        var fmt = new StringFormat();
+                        fmt.Alignment = StringAlignment.Center;
+                        g.DrawString("勾选下方许可协议后即可安装", f, b, new RectangleF(0, 280, Width, 18), fmt);
+                    }
+                }
+
+                if (expanded)
+                {
+                    using (var f = new Font("微软雅黑", 8f))
+                    using (var b = new SolidBrush(Color.FromArgb(160, 176, 182, 182)))
+                        g.DrawString("安装位置", f, b, 60, 314);
+
+                    rDirBox = new Rectangle(60, 332, 468, 26);
+                    using (var path = Ui.Round(rDirBox, 2))
+                    using (var b = new SolidBrush(Color.FromArgb(34, 255, 255, 255)))
+                        g.FillPath(b, path);
+                    using (var path = Ui.Round(rDirBox, 2))
+                    using (var pen = new Pen(Color.FromArgb(64, 255, 255, 255), 1f))
+                        g.DrawPath(pen, path);
+                    using (var f = new Font("微软雅黑", 8f))
+                    using (var b = new SolidBrush(Color.FromArgb(216, 222, 222)))
+                        g.DrawString(Tail(targetDir, 52), f, b, rDirBox.X + 9, rDirBox.Y + 6);
+
+                    rBrowse = new Rectangle(536, 332, 64, 26);
+                    DrawAccentButton(g, rBrowse, "浏览", hoverBrowse, true, 8.5f);
+                }
+
+                // 底部：协议勾选（左） + 安装目录（右）
+                rAgree = new Rectangle(60, 382, 14, 14);
+                using (var path = Ui.Round(rAgree, 2))
+                {
+                    using (var b = new SolidBrush(agree ? Ui.Accent : Color.FromArgb(20, 255, 255, 255)))
+                        g.FillPath(b, path);
+                    using (var pen = new Pen(Color.FromArgb(agree ? 0 : 120, 170, 180, 180), 1.1f))
+                        g.DrawPath(pen, path);
+                }
+                if (agree)
+                {
+                    using (var pen = new Pen(Color.White, 1.7f))
+                    {
+                        pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round;
+                        g.DrawLine(pen, rAgree.X + 3, rAgree.Y + 7, rAgree.X + 5, rAgree.Y + 10);
+                        g.DrawLine(pen, rAgree.X + 5, rAgree.Y + 10, rAgree.X + 10, rAgree.Y + 4);
+                    }
+                }
+
+                int lx = rAgree.Right + 7;
+                using (var f8 = new Font("微软雅黑", 8.5f))
+                {
+                    float w1 = g.MeasureString("我已阅读并接受 ", f8).Width;
+                    float w2 = g.MeasureString("许可协议", f8).Width;
+                    float w3 = g.MeasureString(" 及 ", f8).Width;
+                    float w4 = g.MeasureString("隐私政策", f8).Width;
+
+                    using (var b = new SolidBrush(agree ? Color.FromArgb(230, 234, 234) : Color.FromArgb(190, 198, 198)))
+                        g.DrawString("我已阅读并接受 ", f8, b, lx, rAgree.Y - 1);
+                    using (var b = new SolidBrush(Ui.Accent))
+                        g.DrawString("许可协议", f8, b, lx + w1, rAgree.Y - 1);
+                    using (var b = new SolidBrush(agree ? Color.FromArgb(230, 234, 234) : Color.FromArgb(190, 198, 198)))
+                        g.DrawString(" 及 ", f8, b, lx + w1 + w2, rAgree.Y - 1);
+                    using (var b = new SolidBrush(Ui.Accent))
+                        g.DrawString("隐私政策", f8, b, lx + w1 + w2 + w3, rAgree.Y - 1);
+
+                    rLic = new Rectangle(lx, rAgree.Y - 2, (int)(w1 + w2 + w3 + w4), 18);
+                }
+
+                string tog = expanded ? "安装目录 ︿" : "安装目录 ﹀";
+                using (var f8 = new Font("微软雅黑", 8.5f))
+                using (var b = new SolidBrush(hoverToggle ? Color.FromArgb(238, 242, 242) : Color.FromArgb(170, 180, 180)))
+                {
+                    SizeF sz = g.MeasureString(tog, f8);
+                    rToggle = new Rectangle(624 - (int)sz.Width, 379, (int)sz.Width + 2, 20);
+                    g.DrawString(tog, f8, b, rToggle.X, rToggle.Y);
+                }
+
+                if (errorText.Length > 0)
+                {
+                    using (var f = new Font("微软雅黑", 8f))
+                    using (var b = new SolidBrush(Color.FromArgb(255, 116, 100)))
+                    {
+                        var fmt = new StringFormat();
+                        fmt.Alignment = StringAlignment.Center;
+                        g.DrawString(errorText, f, b, new RectangleF(0, 296, Width, 18), fmt);
+                    }
+                }
+            }
+            else if (stage == Stage.Installing)
+            {
+                using (var f = new Font("微软雅黑", 18f, FontStyle.Bold))
+                using (var b = new SolidBrush(Ui.Accent))
+                {
+                    var fmt = new StringFormat();
+                    fmt.Alignment = StringAlignment.Center;
+                    g.DrawString("正在安装", f, b, new RectangleF(0, 146, Width, 34), fmt);
+                }
+                using (var f = new Font("微软雅黑", 9.5f))
+                using (var b = new SolidBrush(Color.FromArgb(196, 206, 206)))
+                {
+                    var fmt = new StringFormat();
+                    fmt.Alignment = StringAlignment.Center;
+                    g.DrawString("正在把华夏铁卫安装到你的电脑，请稍候…", f, b, new RectangleF(0, 186, Width, 22), fmt);
+                }
+
+                DrawBar(g, new Rectangle(cx - 180, 232, 360, 6), shown, "正在安装 " + (int)(shown * 100) + "%");
+
+                using (var f = new Font("微软雅黑", 8f))
+                using (var b = new SolidBrush(Color.FromArgb(150, 162, 162)))
+                {
+                    var fmt = new StringFormat();
+                    fmt.Alignment = StringAlignment.Center;
+                    g.DrawString(status + "　·　" + Tail(targetDir, 40), f, b, new RectangleF(0, 268, Width, 20), fmt);
+                }
+            }
+            else
+            {
+                float k = Math.Min(1f, doneAnim);
+                var circle = new Rectangle(cx - 22, 132, 44, 44);
+                using (var b = new SolidBrush(Color.FromArgb((int)(235 * k), 74, 186, 112)))
+                    g.FillEllipse(b, circle);
+                using (var pen = new Pen(Color.FromArgb((int)(255 * k), 255, 255, 255), 2.6f))
+                {
+                    pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round;
+                    g.DrawLine(pen, circle.X + 11, circle.Y + 23, circle.X + 18, circle.Y + 30);
+                    g.DrawLine(pen, circle.X + 18, circle.Y + 30, circle.X + 33, circle.Y + 13);
+                }
+
+                using (var f = new Font("微软雅黑", 17f, FontStyle.Bold))
+                using (var b = new SolidBrush(Color.FromArgb(242, 246, 246)))
+                {
+                    var fmt = new StringFormat();
+                    fmt.Alignment = StringAlignment.Center;
+                    g.DrawString("安装完成", f, b, new RectangleF(0, 188, Width, 34), fmt);
+                }
+                using (var f = new Font("微软雅黑", 9f))
+                using (var b = new SolidBrush(Color.FromArgb(190, 200, 200)))
+                {
+                    var fmt = new StringFormat();
+                    fmt.Alignment = StringAlignment.Center;
+                    g.DrawString("桌面和开始菜单都有入口，退出后仍会在后台巡检。", f, b, new RectangleF(0, 226, Width, 20), fmt);
+                }
+
+                rFinish = new Rectangle(cx - 60, 262, 120, 32);
+                DrawAccentButton(g, rFinish, "立即体验", hoverFinish, true, 9.5f);
+            }
+        }
+
